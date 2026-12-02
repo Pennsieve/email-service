@@ -2,7 +2,7 @@ resource "aws_lambda_function" "queue_lambda" {
   description   = "A Serverless Service that sends emails for the Pennsieve platform - requests come from SQS queue"
   function_name = "${var.environment_name}-${var.service_name}-queue-lambda-${data.terraform_remote_state.region.outputs.aws_region_shortname}"
   handler       = "bootstrap"
-  runtime       = "provided.al2"
+  runtime       = "provided.al2023"
   architectures = ["arm64"]
   role          = aws_iam_role.queue_lambda_role.arn
   # Sending an email is quick; 150s is generous headroom. The SQS queue's
@@ -59,7 +59,7 @@ resource "aws_lambda_function" "bounce_lambda" {
   description   = "email-service bounce/complaint handler - suppresses addresses SES reports as bounced or complained"
   function_name = "${var.environment_name}-${var.service_name}-bounce-lambda-${data.terraform_remote_state.region.outputs.aws_region_shortname}"
   handler       = "bootstrap"
-  runtime       = "provided.al2"
+  runtime       = "provided.al2023"
   architectures = ["arm64"]
   role          = aws_iam_role.bounce_lambda_role.arn
   timeout       = 60
