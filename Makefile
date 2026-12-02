@@ -45,14 +45,14 @@ package:
 	@echo "*   Building Queue lambda   *"
 	@echo "*****************************"
 	@echo ""
-	env GOOS=linux GOARCH=arm64 go build -tags lambda.norpc -o $(WORKING_DIR)/bin/queue/bootstrap ./cmd/queue
+	env GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -o $(WORKING_DIR)/bin/queue/bootstrap ./cmd/queue
 	cd $(WORKING_DIR)/bin/queue && zip -r $(WORKING_DIR)/bin/$(PACKAGE_NAME) bootstrap
 	@echo ""
 	@echo "******************************"
 	@echo "*   Building Bounce lambda   *"
 	@echo "******************************"
 	@echo ""
-	env GOOS=linux GOARCH=arm64 go build -tags lambda.norpc -o $(WORKING_DIR)/bin/bounce/bootstrap ./cmd/bounce
+	env GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -o $(WORKING_DIR)/bin/bounce/bootstrap ./cmd/bounce
 	cd $(WORKING_DIR)/bin/bounce && zip -r $(WORKING_DIR)/bin/$(BOUNCE_PACKAGE_NAME) bootstrap
 
 # Publish both lambda ZIPs to the S3 location the Terraform lambdas read from.
