@@ -1,4 +1,5 @@
 {
+  "account-verification-code": ["code","firstName","ttlMinutes"],
   "added-to-organization": ["administrator","customMessage","host","organizationName","organizationNodeId"],
   "added-to-team": ["administrator","host","organizationNodeId","teamName"],
   "change-of-dataset-owner": ["datasetName","datasetNodeId","host","organizationName","organizationNodeId","previousOwnerName"],
