@@ -19,6 +19,23 @@ object Messages {
   private def str(kvs: (String, String)*): Map[String, Json] =
     kvs.map { case (k, v) => k -> Json.fromString(v) }.toMap
 
+  /** Builds the "account-verification-code" email. */
+  def accountVerificationCode(
+      to: Recipient,
+      code: String,
+      firstName: String,
+      ttlMinutes: String
+  ): EmailRequest =
+    build(
+      "account-verification-code",
+      to,
+      str(
+        "code" -> code,
+        "firstName" -> firstName,
+        "ttlMinutes" -> ttlMinutes
+      )
+    )
+
   /** Builds the "added-to-organization" email. */
   def addedToOrganization(
       to: Recipient,

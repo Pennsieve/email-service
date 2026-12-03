@@ -23,6 +23,22 @@ func Message(messageId string, to To, context map[string]any) EmailRequest {
 	}
 }
 
+// AccountVerificationCodeArgs are the variables for the "account-verification-code" template.
+type AccountVerificationCodeArgs struct {
+	Code       string
+	FirstName  string
+	TtlMinutes string
+}
+
+// AccountVerificationCode builds the "account-verification-code" email.
+func AccountVerificationCode(to To, args AccountVerificationCodeArgs) EmailRequest {
+	return Message("account-verification-code", to, map[string]any{
+		"code":       args.Code,
+		"firstName":  args.FirstName,
+		"ttlMinutes": args.TtlMinutes,
+	})
+}
+
 // AddedToOrganizationArgs are the variables for the "added-to-organization" template.
 type AddedToOrganizationArgs struct {
 	Administrator      string
