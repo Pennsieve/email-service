@@ -170,10 +170,19 @@ func sendOne(ctx context.Context, cfg *emailconfig.Config, log *slog.Logger, req
 
 	logOnly := logOnlyReason != ""
 
+	// The dedupe key is logged by a hash, not verbatim: for a producer that didn't use a
+	// random dedupe id it could embed a secret. (It is still stored as the journal row Id
+	// — it must be the real value for dedup to work — but the row Id is a key, not
+	// free-form context, and producers are steered to a random dedupe id.)
 	log.Info("claiming send",
 		slog.String("recipient", recipientEmail),
-		slog.String("dedupeKey", dedupeKey),
+		slog.String("dedupeKeyHash", hashForLog(dedupeKey)),
 		slog.Bool("logOnly", logOnly))
+
+	// Journal a REDACTED copy of the context — sensitive keys (e.g. a one-time code) must
+	// never be persisted to the email-message-log (retained for JournalTTLDays). Rendering
+	// above used the full context; only the journaled copy is stripped.
+	journalContext := redactContext(request.MessageId, request.Context, nil)
 
 	// Claim is a conditional write: if a row for this dedupe key already exists,
 	// this (message, recipient) was already processed on an earlier delivery, so
@@ -185,7 +194,7 @@ func sendOne(ctx context.Context, cfg *emailconfig.Config, log *slog.Logger, req
 		Status:     journal.StatusQueued,
 		Timestamp:  sentAt.Unix(),
 		SentAtKey:  journal.SentAtKey(sentAt),
-		Context:    request.Context,
+		Context:    journalContext,
 		ExpiresAt:  sentAt.AddDate(0, 0, cfg.Env.JournalTTLDays).Unix(),
 		LoggedOnly: logOnly,
 	})

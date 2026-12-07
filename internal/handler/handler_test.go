@@ -229,6 +229,50 @@ func TestSendToMultipleRecipients(t *testing.T) {
 	assert.NotEqual(t, jr.claimed[0].Id, jr.claimed[1].Id)
 }
 
+// TestSensitiveContextIsRedactedInJournal: a sensitive context key (the one-time code on
+// account-verification-code) is RENDERED into the email but must be replaced by a
+// placeholder in the journaled context (and never logged verbatim). Closes the plaintext
+// OTP leak (auth-service#91 / ticket 1gaqq1jypux).
+func TestSensitiveContextIsRedactedInJournal(t *testing.T) {
+	ts := &mockTemplateStore{mapping: &templates.Mapping{MessageId: "account-verification-code", TemplateFile: "account-verification-code.html", Subject: "Your code"}}
+	bs := &mockBodyStore{body: []byte("Your code is {{.code}}")}
+	ml := &mockMailer{}
+	jr := &mockJournal{}
+
+	body := `{
+		"messageId": "account-verification-code",
+		"recipients": [{"email":"a@example.com"}],
+		"context": {"code": "418207", "firstName": "Ada", "ttlMinutes": "15"}
+	}`
+
+	resp := ProcessEvent(context.Background(), newTestConfig(ts, bs, ml, jr), sqsEvent(body))
+	assert.Empty(t, resp.BatchItemFailures)
+
+	// The rendered email DOES contain the real code (it must, to be usable).
+	require.Len(t, ml.sent, 1)
+	assert.Contains(t, ml.sent[0].HTMLBody, "418207", "rendered email must contain the real code")
+
+	// The JOURNALED context must NOT contain the code — it is redacted to a placeholder,
+	// while the non-sensitive keys pass through untouched.
+	require.Len(t, jr.claimed, 1)
+	jctx := jr.claimed[0].Context
+	assert.Equal(t, redactPlaceholder, jctx["code"], "the code must be redacted in the journal")
+	assert.NotEqual(t, "418207", jctx["code"])
+	assert.Equal(t, "Ada", jctx["firstName"], "non-sensitive keys are preserved")
+	assert.Equal(t, "15", jctx["ttlMinutes"])
+}
+
+// TestRedactContext_NonSensitiveTemplateUnchanged: a template with no redaction list has
+// its context journaled verbatim (a copy), so redaction is opt-in per message type.
+func TestRedactContext_NonSensitiveTemplateUnchanged(t *testing.T) {
+	in := map[string]any{"a": "1", "b": "2"}
+	out := redactContext("welcome", in, nil)
+	assert.Equal(t, in, out)
+	// It's a copy: mutating the result doesn't touch the input.
+	out["a"] = "changed"
+	assert.Equal(t, "1", in["a"])
+}
+
 // --- send controls -------------------------------------------------------
 
 const oneRecipientBody = `{"messageId":"m","recipients":[{"email":"a@x.com"}],"context":{}}`
