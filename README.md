@@ -283,7 +283,7 @@ email"). Rows expire via a DynamoDB TTL after `JOURNAL_TTL_DAYS` (default 90).
 - `MessageSent`: String (RFC3339 timestamp), set on `SENT`
 - `SesMessageId`: String, the SES message id, set on `SENT`
 - `Error`: String, the failure detail, set on `FAILED`
-- `Context`: Map of String (name -> value)
+- `Context`: Map of String (name -> value). **Sensitive keys are redacted before journaling** — the context is rendered into the email with its real values, but the copy written here has sensitive keys replaced by `[redacted]` (the key is kept so the row still shows what was supplied). Which keys are sensitive is declared per `messageId` in `internal/handler/redact.go` (e.g. `account-verification-code` → `code`, a one-time code that must never persist). The logged dedupe key is also hashed, not printed verbatim.
 - `ExpiresAt`: Int64 (Unix epoch seconds), DynamoDB TTL attribute
 - `LoggedOnly`: Bool (optional) — `true` when a send control suppressed delivery (the row was journaled but not sent via SES). Absent = truly sent.
 
