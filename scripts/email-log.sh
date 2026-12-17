@@ -75,8 +75,15 @@ query_recipient() {
     --table-name "$table"
     --index-name "$INDEX"
     --key-condition-expression "Recipient = :email"
-    --scan-index-forward "$forward"
   )
+
+  # --scan-index-forward is a boolean flag (no value): use --scan-index-forward
+  # for ascending/oldest-first, --no-scan-index-forward for descending/newest-first.
+  if [[ "$forward" == "true" ]]; then
+    args+=(--scan-index-forward)
+  else
+    args+=(--no-scan-index-forward)
+  fi
 
   if [[ -n "$message_id" ]]; then
     args+=(
